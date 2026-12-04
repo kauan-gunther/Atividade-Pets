@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).with_name(".env"))
 
 
-def executar_sql(sql, parametros=()):
+def executar_sql(sql, parametros=(), commit=False, retornar_id=False):
     conexao = mysql.connector.connect(
         host=os.environ["DB_HOST"],
         port=int(os.environ["DB_PORT"]),
@@ -21,7 +21,19 @@ def executar_sql(sql, parametros=()):
     try:
         cursor = conexao.cursor(dictionary=True)
         cursor.execute(sql, parametros)
+
+        if commit:
+            conexao.commit()
+            if retornar_id:
+                return cursor.lastrowid
+            return None
+
         return cursor.fetchall()
+
+    except Exception:
+        if commit:
+            conexao.rollback()
+        raise
 
     finally:
         if cursor is not None:
